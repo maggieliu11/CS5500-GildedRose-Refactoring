@@ -11,37 +11,63 @@ class Item:
 
 
 class GildedRose(object):
+    MAX_QUALITY = 50
+    MIN_QUALITY = 0
+    
+    AGED_BRIE = "Aged Brie"
+    BACKSTAGE_PASS = "Backstage passes to a TAFKAL80ETC concert"
+    SULFURAS = "Sulfuras, Hand of Ragnaros"
 
     def __init__(self, items):
         self.items = items
 
     def update_quality(self):
         for item in self.items:
-            if item.name != "Aged Brie" and item.name != "Backstage passes to a TAFKAL80ETC concert":
-                if item.quality > 0:
-                    if item.name != "Sulfuras, Hand of Ragnaros":
-                        item.quality = item.quality - 1
-            else:
-                if item.quality < 50:
-                    item.quality = item.quality + 1
-                    if item.name == "Backstage passes to a TAFKAL80ETC concert":
-                        if item.sell_in < 11:
-                            if item.quality < 50:
-                                item.quality = item.quality + 1
-                        if item.sell_in < 6:
-                            if item.quality < 50:
-                                item.quality = item.quality + 1
-            if item.name != "Sulfuras, Hand of Ragnaros":
-                item.sell_in = item.sell_in - 1
-            if item.sell_in < 0:
-                if item.name != "Aged Brie":
-                    if item.name != "Backstage passes to a TAFKAL80ETC concert":
-                        if item.quality > 0:
-                            if item.name != "Sulfuras, Hand of Ragnaros":
-                                item.quality = item.quality - 1
-                    else:
-                        item.quality = item.quality - item.quality
-                else:
-                    if item.quality < 50:
-                        item.quality = item.quality + 1
-
+            self._update_single_item(item)
+    
+    def _update_single_item(self, item):
+        if item.name == self.SULFURAS:
+            return
+        
+        if item.name == self.AGED_BRIE:
+            self._update_aged_brie_quality(item)
+        elif item.name == self.BACKSTAGE_PASS:
+            self._update_backstage_pass_quality(item)
+        else:
+            self._update_normal_item_quality(item)
+        
+        item.sell_in -= 1
+        
+        if item.sell_in < 0:
+            self._handle_expired_item(item)
+    
+    def _update_aged_brie_quality(self, item):
+        self._increase_quality(item)
+    
+    def _update_backstage_pass_quality(self, item):
+        self._increase_quality(item)
+        
+        if item.sell_in < 11:
+            self._increase_quality(item)
+        
+        if item.sell_in < 6:
+            self._increase_quality(item)
+    
+    def _update_normal_item_quality(self, item):
+        self._decrease_quality(item)
+    
+    def _handle_expired_item(self, item):
+        if item.name == self.AGED_BRIE:
+            self._increase_quality(item)
+        elif item.name == self.BACKSTAGE_PASS:
+            item.quality = 0
+        else:
+            self._decrease_quality(item)
+    
+    def _increase_quality(self, item):
+        if item.quality < self.MAX_QUALITY:
+            item.quality += 1
+    
+    def _decrease_quality(self, item):
+        if item.quality > self.MIN_QUALITY:
+            item.quality -= 1
